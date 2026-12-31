@@ -374,7 +374,7 @@ window.__startApp = function () {
 (function () {
   var DATA_URL = "data.json";
   var DATA_BYTES = 21217657;
-  var TRANSFER_BYTES = 4866530;
+  var TRANSFER_MB = 4.6;
   var tip = document.getElementById("loadingTip");
   var stat = document.getElementById("totalStat");
 
@@ -382,7 +382,7 @@ window.__startApp = function () {
     if (!tip) return;
     if (DATA_BYTES > 0) {
       var pct = Math.min(99, Math.floor(recv / DATA_BYTES * 100));
-      tip.textContent = "正在加载题库… " + pct + "%（已接收约 " + (pct / 100 * TRANSFER_BYTES).toFixed(1) + " / " + TRANSFER_BYTES.toFixed(1) + " MB，服务器已压缩）";
+      tip.textContent = "正在加载题库… " + pct + "%（已接收约 " + (pct / 100 * TRANSFER_MB).toFixed(1) + " / " + TRANSFER_MB.toFixed(1) + " MB，服务器已压缩）";
     } else {
       tip.textContent = "正在加载题库…";
     }
