@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>复习题库</title>
+  <style>
+:root {
+  --bg: #f4f6f9;
+  --card: #ffffff;
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --answer: #059669;
+  --tag-bg: #eff6ff;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--primary);
+  color: #fff;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 6px rgba(0,0,0,.15);
+}
+.topbar .title { font-size: 18px; font-weight: 700; }
+.topbar .stat { font-size: 13px; opacity: .9; }
+
+.search-panel {
+  background: var(--card);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 13px; color: var(--muted); }
+
+.field input, .field select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 15px;
+  background: #fff;
+  outline: none;
+}
+.field input:focus, .field select:focus { border-color: var(--primary); }
+
+.result-bar {
+  padding: 10px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+}
+
+.question-list {
+  padding: 0 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.q-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
+.q-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.q-type {
+  background: var(--tag-bg);
+  color: var(--primary);
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+.q-course { font-size: 12px; color: var(--muted); }
+.q-index { font-size: 12px; color: var(--muted); margin-left: auto; }
+.q-flag {
+  background: #fff7ed;
+  color: #ea580c;
+  border: 1px solid #fed7aa;
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+.q-flag-reason { font-size: 12px; color: #ea580c; margin-top: 4px; }
+
+.q-stem { font-size: 15px; margin: 4px 0 8px; white-space: pre-wrap; }
+.q-imgs { display: flex; flex-direction: column; gap: 8px; margin: 6px 0; }
+.q-imgs img, .opt-imgs img {
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  cursor: zoom-in;
+}
+
+.q-options { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.q-options li {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f9fafb;
+  font-size: 14px;
+}
+.q-options li .opt-label { font-weight: 600; margin-right: 6px; }
+.opt-imgs { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+
+.q-answer {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--answer);
+  background: #ecfdf5;
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.q-answer .ans-label { color: var(--answer); font-weight: 700; margin-right: 6px; }
+
+.empty-tip {
+  text-align: center;
+  color: var(--muted);
+  padding: 40px 16px;
+  font-size: 14px;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.85);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.lightbox[hidden] { display: none; }
+.lightbox img { max-width: 100%; max-height: 90%; border-radius: 8px; }
+
+@media (min-width: 720px) {
+  .search-panel { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+  .field.kw-field { flex: 3 1 300px; }
+  .question-list { max-width: 860px; margin: 0 auto; }
+}
+
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title">📚 复习题库</div>
+    <div class="stat" id="totalStat">加载中…</div>
+  </header>
+
+  <section class="search-panel">
+    <div class="field kw-field">
+      <label>题目关键词</label>
+      <input type="text" id="kwInput" autocomplete="off" placeholder="输入题干 / 选项 / 答案关键词，实时查询">
+    </div>
+  </section>
+
+  <section class="result-bar">
+    <span id="resultCount">共 0 题</span>
+    <span id="renderedCount"></span>
+  </section>
+
+  <main id="questionList" class="question-list">
+    <div class="empty-tip" id="loadingTip">正在加载题库…</div>
+  </main>
+
+  <div id="lightbox" class="lightbox" hidden>
+    <img id="lightboxImg" alt="题目图片">
+  </div>
+
+  <script>
+/* ===== 题库界面逻辑（原 js/app.js） ===== */
+window.__startApp = function () {
+/* 复习题库 测试版 */
+(function () {
+  "use strict";
+
+  const DATA = window.QUIZ_DATA || { courses: [], questions: [] };
+  const QUESTIONS = DATA.questions || [];
+  const COURSES = DATA.courses || [];
+
+  const PAGE_SIZE = 100;
+  let result = [];
+  let rendered = 0;
+
+  // ---------- 归一化：去空格 / 全半角 / 中英文标点 / 大小写 ----------
+  function norm(s) {
+    if (s == null) return "";
+    let t = String(s);
+    // 全角字母数字 -> 半角
+    t = t.replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    t = t.toLowerCase();
+    // 仅保留字母、数字、中文；删除所有空白与中英文标点符号，实现符号自适应
+    t = t.replace(/[^a-z0-9\u4e00-\u9fa5]/g, "");
+    return t;
+  }
+
+  // 预计算搜索字段
+  QUESTIONS.forEach((q) => {
+    const optText = (q.options || []).map((o) => `${o.label} ${o.text}`).join(" ");
+    q._normText = norm(`${q.stem} ${optText} ${q.answer}`);
+    q._normStem = norm(q.stem);
+  });
+
+  // ---------- DOM ----------
+  const kwInput = document.getElementById("kwInput");
+  const listEl = document.getElementById("questionList");
+  const resultCount = document.getElementById("resultCount");
+  const renderedCount = document.getElementById("renderedCount");
+  const totalStat = document.getElementById("totalStat");
+  const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightboxImg");
+
+  if (QUESTIONS.length === 0) {
+    totalStat.textContent = "题库数据未加载";
+    resultCount.textContent = "共 0 题";
+    listEl.innerHTML =
+      '<div class="empty-tip">题库数据未成功加载，请确认文件完整后重新打开；如在微信中仍为 0 题，请改用系统浏览器打开。</div>';
+    return;
+  }
+
+  totalStat.textContent = `${COURSES.length} 门课程 · ${QUESTIONS.length} 题`;
+
+  // ---------- 搜索（仅题目关键词，输入即查） ----------
+  function doSearch() {
+    const kw = norm(kwInput.value.trim());
+
+    result = QUESTIONS.filter((q) => {
+      if (kw && !q._normText.includes(kw)) return false;
+      return true;
+    });
+
+    rendered = 0;
+    listEl.innerHTML = "";
+    resultCount.textContent = `共 ${result.length} 题`;
+    renderedCount.textContent = "";
+    loadMore();
+  }
+
+  function loadMore() {
+    const slice = result.slice(rendered, rendered + PAGE_SIZE);
+    slice.forEach(appendCard);
+    rendered += slice.length;
+    renderedCount.textContent = rendered < result.length ? `已加载 ${rendered} / ${result.length}` : "";
+    if (rendered < result.length) {
+      const tip = document.createElement("div");
+      tip.className = "empty-tip";
+      tip.textContent = `向下滚动加载更多（剩余 ${result.length - rendered} 题）`;
+      tip.id = "moreTip";
+      listEl.appendChild(tip);
+    }
+  }
+
+  // ---------- 渲染卡片 ----------
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function imgsHtml(imgs) {
+    if (!imgs || !imgs.length) return "";
+    return `<div class="q-imgs">${imgs
+      .map((src) => `<img src="${escapeHtml(src)}" alt="题目图片">`)
+      .join("")}</div>`;
+  }
+
+  function appendCard(q) {
+    const moreTip = document.getElementById("moreTip");
+    if (moreTip) moreTip.remove();
+
+    const card = document.createElement("div");
+    card.className = "q-card";
+
+    const flag = q._flag;
+    const flagTag = flag ? `<span class="q-flag">待核对</span>` : "";
+    let flagReason = "";
+    if (flag) {
+      if (flag[0] === "answer_unmapped") {
+        flagReason = `<div class="q-flag-reason">待核对：原答案 ${escapeHtml(flag[1])}，字母 ${escapeHtml((flag[2] || []).join(""))} 无对应新选项</div>`;
+      } else if (flag[0] === "answer_text") {
+        flagReason = `<div class="q-flag-reason">待核对：答案为非标准格式：${escapeHtml(flag[1])}</div>`;
+      }
+    }
+
+    const optionsHtml = (q.options || []).length
+      ? `<ul class="q-options">${q.options
+          .map(
+            (o) => `<li>
+              <span class="opt-label">${escapeHtml(o.label)}.</span>${escapeHtml(o.text)}
+              ${o.imgs && o.imgs.length ? `<div class="opt-imgs">${o.imgs.map((s) => `<img src="${escapeHtml(s)}" alt="选项图片">`).join("")}</div>` : ""}
+            </li>`
+          )
+          .join("")}</ul>`
+      : "";
+
+    card.innerHTML = `
+      <div class="q-head">
+        ${q.type ? `<span class="q-type">${escapeHtml(q.type)}</span>` : ""}
+        <span class="q-course">${escapeHtml(q.course)}</span>
+        ${flagTag}
+        <span class="q-index">#${q.id}</span>
+      </div>
+      <div class="q-stem">${escapeHtml(q.stem) || '<span style="color:#9ca3af">（原题干缺失，见答案）</span>'}</div>
+      ${imgsHtml(q.imgs)}
+      ${optionsHtml}
+      <div class="q-answer"><span class="ans-label">答案</span>${q.answer ? escapeHtml(q.answer) : '<span style="color:#9ca3af">（源题库未提供答案）</span>'}</div>
+      ${flagReason}
+    `;
+
+    card.querySelectorAll("img").forEach((img) => {
+      img.addEventListener("click", () => {
+        lightboxImg.src = img.src;
+        lightbox.hidden = false;
+      });
+    });
+
+    listEl.appendChild(card);
+  }
+
+  lightbox.addEventListener("click", () => {
+    lightbox.hidden = true;
+    lightboxImg.src = "";
+  });
+
+  // 滚动加载更多
+  window.addEventListener("scroll", () => {
+    if (rendered < result.length && window.innerHeight + window.scrollY >= document.body.offsetHeight - 200) {
+      loadMore();
+    }
+  });
+
+  // 输入即查（实时筛选）
+  kwInput.addEventListener("input", doSearch);
+
+  // 默认：列出全部（分页加载）
+  doSearch();
+})();
+
+};
+  </script>
+  <script>
+/* ===== 数据加载器：先出界面，后台下载 data.json 并显示进度 ===== */
+(function () {
+  var DATA_URL = "data.json";
+  var DATA_BYTES = 21217657;
+  var tip = document.getElementById("loadingTip");
+  var stat = document.getElementById("totalStat");
+
+  function showProgress(recv) {
+    if (!tip) return;
+    if (DATA_BYTES > 0) {
+      var pct = Math.min(99, Math.floor(recv / DATA_BYTES * 100));
+      tip.textContent = "正在加载题库… " + pct + "%";
+    } else {
+      tip.textContent = "正在加载题库…";
+    }
+  }
+
+  function fail(msg) {
+    if (tip) tip.textContent = "题库加载失败：" + msg + "。请检查网络后刷新重试。";
+    if (stat) stat.textContent = "加载失败";
+  }
+
+  function boot(text) {
+    if (tip) tip.textContent = "正在解析题库（约需数秒）…";
+    // 先让浏览器把提示文字画出来，再做 JSON 解析与搜索预计算
+    setTimeout(function () {
+      var data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        fail("数据格式错误");
+        return;
+      }
+      window.QUIZ_DATA = data;
+      if (typeof window.__startApp === "function") window.__startApp();
+    }, 30);
+  }
+
+  if (typeof window.fetch !== "function") {
+    fail("浏览器版本过低");
+    return;
+  }
+
+  showProgress(0);
+  fetch(DATA_URL).then(function (res) {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.body || !res.body.getReader) return res.text();
+    var reader = res.body.getReader();
+    var chunks = [];
+    var recv = 0;
+    return (function pump() {
+      return reader.read().then(function (r) {
+        if (r.done) {
+          var blob = new Blob(chunks);
+          return blob.text ? blob.text() : new Response(blob).text();
+        }
+        chunks.push(r.value);
+        recv += r.value.length;
+        showProgress(recv);
+        return pump();
+      });
+    })();
+  }).then(boot).catch(function (e) {
+    fail(e && e.message ? e.message : "网络错误");
+  });
+})();
+  </script>
+</body>
+</html>
